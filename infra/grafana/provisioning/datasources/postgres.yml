@@ -1,0 +1,16 @@
+apiVersion: 1
+
+datasources:
+  - name: Gestao PostgreSQL
+    type: postgres
+    access: proxy
+    url: postgres:5432
+    user: gestao
+    secureJsonData:
+      password: gestao_secret
+    jsonData:
+      database: gestao_backup
+      sslmode: disable
+      postgresVersion: 1600
+    isDefault: true
+    editable: true

@@ -1,0 +1,28 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "postgres", "uid": "Gestao PostgreSQL" },
+      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 0 },
+      "id": 1,
+      "options": {
+        "content": "# Plataforma Gestao Backup\n\nDashboard provisionado na Camada 1 (Fundacao). Paineis operacionais serao adicionados nos Blocos 1 e 3.",
+        "mode": "markdown"
+      },
+      "title": "Fundacao",
+      "type": "text"
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["backup", "fundacao"],
+  "templating": { "list": [] },
+  "time": { "from": "now-6h", "to": "now" },
+  "title": "Backup - Fundacao",
+  "uid": "backup-fundacao",
+  "version": 1
+}
