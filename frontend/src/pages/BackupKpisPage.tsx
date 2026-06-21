@@ -19,36 +19,43 @@ import {
 import { useAuth } from '../lib/auth';
 import { getBackupKpiOverview } from '../lib/api';
 import { KpiCard, PageHeader, SectionCard, LoadingState, ErrorState } from '../components/shared/dashboard-ui';
+import { CustomerScopeBar, RequireCustomerScope, useCustomerScope } from '../components/shared/customer-scope';
 
 export function BackupKpisPage() {
   const { token } = useAuth();
+  const scope = useCustomerScope();
+  const customerName = scope.selectedCustomerName;
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['backup', 'kpis'],
-    queryFn: () => getBackupKpiOverview(token ?? ''),
-    enabled: Boolean(token),
+    queryKey: ['backup', 'kpis', customerName],
+    queryFn: () => getBackupKpiOverview(token ?? '', customerName),
+    enabled: Boolean(token && customerName),
   });
 
-  if (isLoading) return <LoadingState label="Carregando KPIs..." />;
+  if (scope.customersQuery.isLoading) return <LoadingState label="Carregando clientes..." />;
+  if (isLoading && scope.selectedCustomer) return <LoadingState label="Carregando KPIs..." />;
   if (error) return <ErrorState message={error instanceof Error ? error.message : 'Erro desconhecido.'} />;
-  if (!data) return null;
 
-  const chartData = [
+  const chartData = data ? [
     { name: 'BSR', value: data.bsr, meta: 98 },
     { name: 'RPO', value: data.rpoCompliance, meta: 100 },
     { name: 'RTO', value: data.rtoCompliance, meta: 100 },
     { name: 'RSR', value: data.restoreSuccessRate, meta: 100 },
     { name: '3-2-1-1-0', value: data.compliance32110, meta: 100 },
-  ];
+  ] : [];
 
-  const mttrHours = (data.mttrMinutes / 60).toFixed(1);
+  const mttrHours = data ? (data.mttrMinutes / 60).toFixed(1) : '0';
 
   return (
     <div>
       <PageHeader
         title="KPIs de backup"
-        description="Indicadores consolidados de autogestão — metas operacionais BSR > 98%, MTTR < 4h, capacity > 90 dias."
+        description="Indicadores da conta/API Veeam do cliente selecionado."
       />
+      <CustomerScopeBar customers={scope.customers} selectedCustomer={scope.selectedCustomer} onSelect={scope.selectCustomer} />
+      <RequireCustomerScope selectedCustomer={scope.selectedCustomer}>
+        {!data ? null : (
+          <>
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
@@ -119,6 +126,9 @@ export function BackupKpisPage() {
         </div>
         <p className="mt-4 text-xs text-muted-foreground">Fonte: {data.source} · Gerado em {new Date(data.generatedAt).toLocaleString('pt-BR')}</p>
       </SectionCard>
+          </>
+        )}
+      </RequireCustomerScope>
     </div>
   );
 }

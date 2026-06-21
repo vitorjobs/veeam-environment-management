@@ -37,6 +37,26 @@ export class BackupService {
         criticality: 'high',
         source: 'mock',
       },
+      {
+        id: 'env-escritorio-gamma',
+        customerName: 'Escritorio Gamma',
+        name: 'VBR Arquivos Escritorio Gamma',
+        vbrEndpoint: 'https://vbr-escritorio-gamma.mock.local:9419',
+        oneEndpoint: 'https://one-escritorio-gamma.mock.local',
+        serviceWindow: '8x5',
+        criticality: 'medium',
+        source: 'mock',
+      },
+      {
+        id: 'env-varejo-delta',
+        customerName: 'Varejo Delta',
+        name: 'VBR Producao Varejo Delta',
+        vbrEndpoint: 'https://vbr-varejo-delta.mock.local:9419',
+        oneEndpoint: 'https://one-varejo-delta.mock.local',
+        serviceWindow: 'misto',
+        criticality: 'high',
+        source: 'mock',
+      },
     ], customerName);
   }
 
@@ -127,6 +147,15 @@ export class BackupService {
         schedule: 'Diario 20h',
         latestRunAt: this.hoursAgo(4),
       },
+      {
+        id: 'job-gamma-files',
+        customerName: 'Escritorio Gamma',
+        name: 'Arquivos-Corporativos-Diario',
+        type: 'Agent',
+        status: 'not_run',
+        schedule: 'Diario 20h',
+        latestRunAt: this.hoursAgo(36),
+      },
     ], customerName);
   }
 
@@ -154,6 +183,28 @@ export class BackupService {
         immutable: false,
         daysToFull: 41,
       },
+      {
+        id: 'repo-gamma-files',
+        customerName: 'Escritorio Gamma',
+        name: 'Repo-SMB-Gamma-01',
+        customerScope: 'Arquivos corporativos',
+        capacityTb: 18,
+        usedTb: 11,
+        usedPercent: 61,
+        immutable: false,
+        daysToFull: 132,
+      },
+      {
+        id: 'repo-delta-pdv',
+        customerName: 'Varejo Delta',
+        name: 'Repo-Linux-PDV-01',
+        customerScope: 'PDV e BI',
+        capacityTb: 48,
+        usedTb: 39,
+        usedPercent: 81,
+        immutable: true,
+        daysToFull: 74,
+      },
     ], customerName);
   }
 
@@ -177,6 +228,26 @@ export class BackupService {
         endedAt: this.minutesAgo(98),
         durationMinutes: 17,
         failureReason: 'Snapshot bloqueado no hypervisor.',
+      },
+      {
+        id: 'run-003',
+        jobId: 'job-files-agent',
+        customerName: 'Varejo Delta',
+        status: 'warning',
+        startedAt: this.hoursAgo(5),
+        endedAt: this.hoursAgo(4),
+        durationMinutes: 61,
+        failureReason: 'Alguns arquivos permaneceram bloqueados durante a janela.',
+      },
+      {
+        id: 'run-004',
+        jobId: 'job-gamma-files',
+        customerName: 'Escritorio Gamma',
+        status: 'not_run',
+        startedAt: null,
+        endedAt: null,
+        durationMinutes: 0,
+        failureReason: 'Job nao iniciou dentro da janela esperada.',
       },
     ], customerName);
   }
@@ -276,6 +347,13 @@ export class BackupService {
         valid: false,
         rpoMinutes: 240,
       },
+      {
+        workloadName: 'Arquivos Corporativos',
+        customerName: 'Escritorio Gamma',
+        restorePointAt: this.hoursAgo(36),
+        valid: false,
+        rpoMinutes: 240,
+      },
     ], customerName);
   }
 
@@ -299,19 +377,52 @@ export class BackupService {
         evidenceRequired: true,
         evidenceStatus: 'missing',
       },
+      {
+        id: 'restore-test-003',
+        customerName: 'Escritorio Gamma',
+        workloadName: 'Arquivos Corporativos',
+        status: 'pending',
+        testedAt: null,
+        evidenceRequired: true,
+        evidenceStatus: 'missing',
+      },
+      {
+        id: 'restore-test-004',
+        customerName: 'Varejo Delta',
+        workloadName: 'PDV Central',
+        status: 'failed',
+        testedAt: this.daysAgo(18),
+        evidenceRequired: true,
+        evidenceStatus: 'invalid',
+      },
     ], customerName);
   }
 
-  getKpiOverview() {
+  getKpiOverview(customerName?: string) {
+    const jobs = this.getJobs(customerName);
+    const repositories = this.getRepositories(customerName);
+    const risks = this.getRisks(customerName);
+    const restoreTests = this.getRestoreTests(customerName);
+    const successCount = jobs.filter((job) => job.status === 'success').length;
+    const bsr = jobs.length === 0 ? 100 : Number(((successCount / jobs.length) * 100).toFixed(1));
+    const capacityMarginDays = repositories.length === 0
+      ? 0
+      : Math.min(...repositories.map((repository) => repository.daysToFull));
+    const restoreSuccessRate = restoreTests.length === 0
+      ? 100
+      : Number(((restoreTests.filter((test) => test.status === 'success').length / restoreTests.length) * 100).toFixed(1));
+    const criticalRiskPenalty = risks.filter((risk) => risk.severity === 'critical').length * 8;
+    const highRiskPenalty = risks.filter((risk) => risk.severity === 'high').length * 4;
+
     return {
       generatedAt: new Date().toISOString(),
-      bsr: 96.8,
-      rpoCompliance: 91.2,
-      rtoCompliance: 94.6,
-      restoreSuccessRate: 87.5,
-      mttrMinutes: 168,
-      capacityMarginDays: 92,
-      compliance32110: 78,
+      bsr,
+      rpoCompliance: Math.max(82, 98 - criticalRiskPenalty - highRiskPenalty),
+      rtoCompliance: Math.max(84, 97 - criticalRiskPenalty - highRiskPenalty),
+      restoreSuccessRate,
+      mttrMinutes: jobs.some((job) => job.status === 'failed') ? 168 : 72,
+      capacityMarginDays,
+      compliance32110: Math.max(70, 92 - criticalRiskPenalty - highRiskPenalty),
       source: 'mock',
     };
   }
@@ -331,6 +442,13 @@ export class BackupService {
         customerName: 'Varejo Delta',
         title: 'Workload sem restore point recente',
         mitigation: 'Priorizar reexecucao e validar credencial do agente.',
+      },
+      {
+        id: 'risk-gamma-not-run',
+        severity: 'medium',
+        customerName: 'Escritorio Gamma',
+        title: 'Job sem execucao dentro da janela esperada',
+        mitigation: 'Validar agendamento, credencial do agente e disponibilidade do servidor de arquivos.',
       },
     ], customerName);
   }
@@ -386,7 +504,7 @@ export class BackupService {
   getComplianceReport(customerName?: string) {
     return {
       period: new Date().toISOString().slice(0, 7),
-      kpis: this.getKpiOverview(),
+      kpis: this.getKpiOverview(customerName),
       restoreTests: this.getRestoreTests(customerName),
       risks: this.getRisks(customerName),
       source: 'mock',

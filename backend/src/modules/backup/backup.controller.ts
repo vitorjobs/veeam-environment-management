@@ -98,33 +98,33 @@ export class BackupController {
 
   @Get('kpis/overview')
   @ApiOperation({ summary: 'Obter KPIs consolidados de backup' })
-  kpiOverview() {
-    return this.backupService.getKpiOverview();
+  kpiOverview(@Query('customerName') customerName?: string) {
+    return this.backupService.getKpiOverview(customerName);
   }
 
   @Get('kpis/success-rate')
   @ApiOperation({ summary: 'Obter Backup Success Rate' })
-  successRate() {
-    return { value: this.backupService.getKpiOverview().bsr, unit: 'percent', source: 'mock' };
+  successRate(@Query('customerName') customerName?: string) {
+    return { value: this.backupService.getKpiOverview(customerName).bsr, unit: 'percent', source: 'mock' };
   }
 
   @Get('kpis/rpo-compliance')
   @ApiOperation({ summary: 'Obter aderencia de RPO' })
-  rpoCompliance() {
-    return { value: this.backupService.getKpiOverview().rpoCompliance, unit: 'percent', source: 'mock' };
+  rpoCompliance(@Query('customerName') customerName?: string) {
+    return { value: this.backupService.getKpiOverview(customerName).rpoCompliance, unit: 'percent', source: 'mock' };
   }
 
   @Get('kpis/rto-compliance')
   @ApiOperation({ summary: 'Obter aderencia de RTO' })
-  rtoCompliance() {
-    return { value: this.backupService.getKpiOverview().rtoCompliance, unit: 'percent', source: 'mock' };
+  rtoCompliance(@Query('customerName') customerName?: string) {
+    return { value: this.backupService.getKpiOverview(customerName).rtoCompliance, unit: 'percent', source: 'mock' };
   }
 
   @Get('kpis/restore-success-rate')
   @ApiOperation({ summary: 'Obter Restore Success Rate' })
-  restoreSuccessRate() {
+  restoreSuccessRate(@Query('customerName') customerName?: string) {
     return {
-      value: this.backupService.getKpiOverview().restoreSuccessRate,
+      value: this.backupService.getKpiOverview(customerName).restoreSuccessRate,
       unit: 'percent',
       source: 'mock',
     };
@@ -132,8 +132,8 @@ export class BackupController {
 
   @Get('kpis/mttr')
   @ApiOperation({ summary: 'Obter MTTR de falhas de backup' })
-  mttr() {
-    return { value: this.backupService.getKpiOverview().mttrMinutes, unit: 'minutes', source: 'mock' };
+  mttr(@Query('customerName') customerName?: string) {
+    return { value: this.backupService.getKpiOverview(customerName).mttrMinutes, unit: 'minutes', source: 'mock' };
   }
 
   @Get('risks')

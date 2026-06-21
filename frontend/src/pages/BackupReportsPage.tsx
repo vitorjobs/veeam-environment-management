@@ -3,24 +3,28 @@ import { Calendar, FileText, HardDrive, ListTodo } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { getBackupDailySummary, getBackupMonthlyCapacity } from '../lib/api';
 import { PageHeader, SectionCard, LoadingState, ErrorState } from '../components/shared/dashboard-ui';
+import { CustomerScopeBar, RequireCustomerScope, useCustomerScope } from '../components/shared/customer-scope';
 import { JobStatusBadge, SeverityBadge } from '../components/shared/status-badge';
 
 export function BackupReportsPage() {
   const { token } = useAuth();
+  const scope = useCustomerScope();
+  const customerName = scope.selectedCustomerName;
 
   const dailyQuery = useQuery({
-    queryKey: ['backup', 'daily-summary'],
-    queryFn: () => getBackupDailySummary(token ?? ''),
-    enabled: Boolean(token),
+    queryKey: ['backup', 'daily-summary', customerName],
+    queryFn: () => getBackupDailySummary(token ?? '', customerName),
+    enabled: Boolean(token && customerName),
   });
 
   const monthlyQuery = useQuery({
-    queryKey: ['backup', 'monthly-capacity'],
-    queryFn: () => getBackupMonthlyCapacity(token ?? ''),
-    enabled: Boolean(token),
+    queryKey: ['backup', 'monthly-capacity', customerName],
+    queryFn: () => getBackupMonthlyCapacity(token ?? '', customerName),
+    enabled: Boolean(token && customerName),
   });
 
-  if (dailyQuery.isLoading || monthlyQuery.isLoading) {
+  if (scope.customersQuery.isLoading) return <LoadingState label="Carregando clientes..." />;
+  if (scope.selectedCustomer && (dailyQuery.isLoading || monthlyQuery.isLoading)) {
     return <LoadingState label="Carregando relatórios..." />;
   }
   if (dailyQuery.error) {
@@ -34,8 +38,10 @@ export function BackupReportsPage() {
     <div>
       <PageHeader
         title="Relatórios"
-        description="Resumo operacional diário e relatório mensal de capacidade — documentação automatizada."
+        description="Resumo operacional diário e relatório mensal de capacidade do cliente selecionado."
       />
+      <CustomerScopeBar customers={scope.customers} selectedCustomer={scope.selectedCustomer} onSelect={scope.selectCustomer} />
+      <RequireCustomerScope selectedCustomer={scope.selectedCustomer}>
 
       <section className="grid gap-6 xl:grid-cols-2">
         <SectionCard
@@ -114,6 +120,7 @@ export function BackupReportsPage() {
           A exportação em PDF e envio por e-mail será disponibilizada na próxima fase do MVP.
         </p>
       </SectionCard>
+      </RequireCustomerScope>
     </div>
   );
 }

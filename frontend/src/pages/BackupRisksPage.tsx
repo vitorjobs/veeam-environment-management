@@ -3,40 +3,46 @@ import { AlertOctagon, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { getBackupRisks } from '../lib/api';
 import { KpiCard, PageHeader, SectionCard, LoadingState, ErrorState } from '../components/shared/dashboard-ui';
+import { CustomerScopeBar, RequireCustomerScope, useCustomerScope } from '../components/shared/customer-scope';
 import { SeverityBadge } from '../components/shared/status-badge';
 
 export function BackupRisksPage() {
   const { token } = useAuth();
+  const scope = useCustomerScope();
+  const customerName = scope.selectedCustomerName;
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['backup', 'risks'],
-    queryFn: () => getBackupRisks(token ?? ''),
-    enabled: Boolean(token),
+    queryKey: ['backup', 'risks', customerName],
+    queryFn: () => getBackupRisks(token ?? '', customerName),
+    enabled: Boolean(token && customerName),
   });
 
-  if (isLoading) return <LoadingState label="Carregando riscos..." />;
+  if (scope.customersQuery.isLoading) return <LoadingState label="Carregando clientes..." />;
+  if (isLoading && scope.selectedCustomer) return <LoadingState label="Carregando riscos..." />;
   if (error) return <ErrorState message={error instanceof Error ? error.message : 'Erro desconhecido.'} />;
-  if (!data) return null;
 
-  const critical = data.filter((r) => r.severity === 'critical').length;
-  const high = data.filter((r) => r.severity === 'high').length;
+  const risks = data ?? [];
+  const critical = risks.filter((r) => r.severity === 'critical').length;
+  const high = risks.filter((r) => r.severity === 'high').length;
 
   return (
     <div>
       <PageHeader
         title="Riscos operacionais"
-        description="Riscos preditivos e corretivos identificados a partir dos dados de backup normalizados."
+        description="Riscos preditivos e corretivos identificados no escopo individual do cliente."
       />
+      <CustomerScopeBar customers={scope.customers} selectedCustomer={scope.selectedCustomer} onSelect={scope.selectCustomer} />
+      <RequireCustomerScope selectedCustomer={scope.selectedCustomer}>
 
       <section className="grid gap-4 sm:grid-cols-3">
-        <KpiCard label="Total de riscos" value={data.length} icon={ShieldAlert} tone="amber" />
+        <KpiCard label="Total de riscos" value={risks.length} icon={ShieldAlert} tone="amber" />
         <KpiCard label="Críticos" value={critical} icon={AlertOctagon} tone="rose" />
         <KpiCard label="Altos" value={high} icon={ShieldAlert} tone="amber" />
       </section>
 
       <SectionCard title="Matriz de riscos" className="mt-6">
         <div className="grid gap-4 lg:grid-cols-2">
-          {data.map((risk) => (
+          {risks.map((risk) => (
             <div
               key={risk.id}
               className="rounded-lg border border-border p-5 transition-shadow hover:shadow-card-hover"
@@ -51,6 +57,7 @@ export function BackupRisksPage() {
           ))}
         </div>
       </SectionCard>
+      </RequireCustomerScope>
     </div>
   );
 }

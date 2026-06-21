@@ -20,7 +20,12 @@ import {
   YAxis,
 } from 'recharts';
 import { useAuth } from '../lib/auth';
-import { getCustomerManagementOverview, getBackupKpiOverview, getBackupLatestStatus } from '../lib/api';
+import {
+  getCustomerManagementOverview,
+  getBackupKpiOverview,
+  getBackupLatestStatus,
+  getBackupRepositories,
+} from '../lib/api';
 import { KpiCard, PageHeader, SectionCard, LoadingState, ErrorState } from '../components/shared/dashboard-ui';
 import { Badge } from '../components/ui/badge';
 import { criticalityTone, legacyToneToBadge } from './page-ui';
@@ -46,6 +51,12 @@ export function OverviewPage() {
     enabled: Boolean(token),
   });
 
+  const repositoriesQuery = useQuery({
+    queryKey: ['backup', 'repositories', 'global-summary'],
+    queryFn: () => getBackupRepositories(token ?? ''),
+    enabled: Boolean(token),
+  });
+
   if (overviewQuery.isLoading) return <LoadingState label="Carregando visão geral..." />;
   if (overviewQuery.error) {
     return <ErrorState message={overviewQuery.error instanceof Error ? overviewQuery.error.message : 'Erro desconhecido.'} />;
@@ -54,9 +65,15 @@ export function OverviewPage() {
   const data = overviewQuery.data;
   const kpis = kpiQuery.data;
   const status = statusQuery.data;
+  const repositories = repositoriesQuery.data ?? [];
   if (!data) return null;
 
   const chartData = data.dashboards.volumeByHour.slice(0, 8);
+  const repositoriesByCustomer = data.customers.map((customer) => ({
+    customerId: customer.id,
+    customerName: customer.name,
+    total: repositories.filter((repository) => repository.customerName === customer.name).length,
+  }));
 
   return (
     <div>
@@ -102,7 +119,7 @@ export function OverviewPage() {
         <KpiCard label="Monitoramentos" value={data.operationMap.activeMonitorings} icon={MonitorCog} tone="emerald" />
         <KpiCard label="Clientes críticos" value={data.operationMap.criticalCustomers} icon={ShieldAlert} tone="rose" />
         <KpiCard label="SLAs sensíveis" value={data.operationMap.sensitiveSlas} icon={AlertTriangle} tone="amber" />
-        <KpiCard label="Cobertura SLA" value={`${data.operationMap.slaCoveragePercent}%`} icon={Activity} tone="violet" />
+        <KpiCard label="Repositórios" value={repositories.length} icon={HardDrive} tone="violet" />
       </section>
 
       <section className="mt-6 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
@@ -185,6 +202,22 @@ export function OverviewPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      </SectionCard>
+
+      <SectionCard title="Repositórios por cliente" className="mt-6">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {repositoriesByCustomer.map((item) => (
+            <Link
+              key={item.customerId}
+              to={`/clientes/${item.customerId}/dashboards`}
+              className="rounded-lg border border-border p-4 transition hover:bg-accent"
+            >
+              <p className="text-sm font-medium">{item.customerName}</p>
+              <p className="mt-2 text-2xl font-bold">{item.total}</p>
+              <p className="text-xs text-muted-foreground">repositórios monitorados</p>
+            </Link>
+          ))}
         </div>
       </SectionCard>
 

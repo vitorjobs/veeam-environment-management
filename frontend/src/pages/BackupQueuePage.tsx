@@ -8,44 +8,55 @@ import {
 } from '../lib/api';
 import { formatRelative } from '../lib/utils';
 import { KpiCard, PageHeader, SectionCard, LoadingState, ErrorState } from '../components/shared/dashboard-ui';
+import { CustomerScopeBar, RequireCustomerScope, useCustomerScope } from '../components/shared/customer-scope';
 import { JobStatusBadge } from '../components/shared/status-badge';
 import { Badge } from '../components/ui/badge';
 
 export function BackupQueuePage() {
   const { token } = useAuth();
+  const scope = useCustomerScope();
+  const customerName = scope.selectedCustomerName;
 
   const statusQuery = useQuery({
-    queryKey: ['backup', 'latest-status'],
-    queryFn: () => getBackupLatestStatus(token ?? ''),
-    enabled: Boolean(token),
+    queryKey: ['backup', 'latest-status', customerName],
+    queryFn: () => getBackupLatestStatus(token ?? '', customerName),
+    enabled: Boolean(token && customerName),
   });
 
   const failuresQuery = useQuery({
-    queryKey: ['backup', 'recurrent-failures'],
-    queryFn: () => getBackupRecurrentFailures(token ?? ''),
-    enabled: Boolean(token),
+    queryKey: ['backup', 'recurrent-failures', customerName],
+    queryFn: () => getBackupRecurrentFailures(token ?? '', customerName),
+    enabled: Boolean(token && customerName),
   });
 
   const alarmsQuery = useQuery({
-    queryKey: ['backup', 'alarms'],
-    queryFn: () => getBackupAlarms(token ?? ''),
-    enabled: Boolean(token),
+    queryKey: ['backup', 'alarms', customerName],
+    queryFn: () => getBackupAlarms(token ?? '', customerName),
+    enabled: Boolean(token && customerName),
   });
 
-  if (statusQuery.isLoading) return <LoadingState label="Carregando fila de jobs..." />;
+  if (scope.customersQuery.isLoading) return <LoadingState label="Carregando clientes..." />;
+  if (statusQuery.isLoading && scope.selectedCustomer) return <LoadingState label="Carregando fila de jobs..." />;
   if (statusQuery.error) {
     return <ErrorState message={statusQuery.error instanceof Error ? statusQuery.error.message : 'Erro desconhecido.'} />;
   }
 
   const data = statusQuery.data;
-  if (!data) return null;
 
   return (
     <div>
       <PageHeader
         title="Fila de jobs"
-        description="Jobs com falha, alerta ou pendência de tratamento — visão operacional diária do analista."
+        description="Jobs com falha, alerta ou pendência por cliente, vindos da conta/API Veeam individual."
       />
+      <CustomerScopeBar
+        customers={scope.customers}
+        selectedCustomer={scope.selectedCustomer}
+        onSelect={scope.selectCustomer}
+      />
+      <RequireCustomerScope selectedCustomer={scope.selectedCustomer}>
+        {!data ? null : (
+          <>
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <KpiCard label="Sucesso" value={data.totals.success} icon={RefreshCw} tone="emerald" />
@@ -129,6 +140,9 @@ export function BackupQueuePage() {
           </SectionCard>
         </div>
       </section>
+          </>
+        )}
+      </RequireCustomerScope>
     </div>
   );
 }

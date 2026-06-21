@@ -8,22 +8,25 @@ import {
 } from '../lib/api';
 import { formatDate } from '../lib/utils';
 import { KpiCard, PageHeader, SectionCard, LoadingState, ErrorState } from '../components/shared/dashboard-ui';
+import { CustomerScopeBar, RequireCustomerScope, useCustomerScope } from '../components/shared/customer-scope';
 import { Badge } from '../components/ui/badge';
 import { SeverityBadge } from '../components/shared/status-badge';
 
 export function BackupCompliancePage() {
   const { token } = useAuth();
+  const scope = useCustomerScope();
+  const customerName = scope.selectedCustomerName;
 
   const complianceQuery = useQuery({
-    queryKey: ['backup', 'compliance'],
-    queryFn: () => getBackupComplianceReport(token ?? ''),
-    enabled: Boolean(token),
+    queryKey: ['backup', 'compliance', customerName],
+    queryFn: () => getBackupComplianceReport(token ?? '', customerName),
+    enabled: Boolean(token && customerName),
   });
 
   const testsQuery = useQuery({
-    queryKey: ['backup', 'restore-tests'],
-    queryFn: () => getBackupRestoreTests(token ?? ''),
-    enabled: Boolean(token),
+    queryKey: ['backup', 'restore-tests', customerName],
+    queryFn: () => getBackupRestoreTests(token ?? '', customerName),
+    enabled: Boolean(token && customerName),
   });
 
   const evidenceQuery = useQuery({
@@ -32,28 +35,33 @@ export function BackupCompliancePage() {
     enabled: Boolean(token),
   });
 
-  if (complianceQuery.isLoading) return <LoadingState label="Carregando conformidade..." />;
+  if (scope.customersQuery.isLoading) return <LoadingState label="Carregando clientes..." />;
+  if (complianceQuery.isLoading && scope.selectedCustomer) return <LoadingState label="Carregando conformidade..." />;
   if (complianceQuery.error) {
     return <ErrorState message={complianceQuery.error instanceof Error ? complianceQuery.error.message : 'Erro desconhecido.'} />;
   }
 
   const report = complianceQuery.data;
-  if (!report) return null;
+  if (!report && scope.selectedCustomer) return null;
 
   const rules = [
-    { key: '3', label: '3 cópias independentes', status: report.kpis.compliance32110 >= 60 },
-    { key: '2', label: '2 mídias distintas', status: report.kpis.compliance32110 >= 70 },
-    { key: '1o', label: '1 cópia offsite', status: report.kpis.compliance32110 >= 80 },
-    { key: '1i', label: '1 cópia imutável', status: report.kpis.compliance32110 >= 75 },
-    { key: '0', label: '0 erros não tratados', status: report.kpis.bsr >= 98 },
+    { key: '3', label: '3 cópias independentes', status: (report?.kpis.compliance32110 ?? 0) >= 60 },
+    { key: '2', label: '2 mídias distintas', status: (report?.kpis.compliance32110 ?? 0) >= 70 },
+    { key: '1o', label: '1 cópia offsite', status: (report?.kpis.compliance32110 ?? 0) >= 80 },
+    { key: '1i', label: '1 cópia imutável', status: (report?.kpis.compliance32110 ?? 0) >= 75 },
+    { key: '0', label: '0 erros não tratados', status: (report?.kpis.bsr ?? 0) >= 98 },
   ];
 
   return (
     <div>
       <PageHeader
         title="Conformidade 3-2-1-1-0"
-        description="Governança de dados, restore tests e evidências — score consolidado de conformidade."
+        description="Governança de dados, restore tests e evidências no escopo do cliente selecionado."
       />
+      <CustomerScopeBar customers={scope.customers} selectedCustomer={scope.selectedCustomer} onSelect={scope.selectCustomer} />
+      <RequireCustomerScope selectedCustomer={scope.selectedCustomer}>
+        {!report ? null : (
+          <>
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
@@ -154,6 +162,9 @@ export function BackupCompliancePage() {
           </table>
         </div>
       </SectionCard>
+          </>
+        )}
+      </RequireCustomerScope>
     </div>
   );
 }

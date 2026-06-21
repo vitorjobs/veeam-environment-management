@@ -12,24 +12,28 @@ import {
 import { useAuth } from '../lib/auth';
 import { getBackupRepositories, getBackupCapacityForecast } from '../lib/api';
 import { KpiCard, PageHeader, SectionCard, LoadingState, ErrorState } from '../components/shared/dashboard-ui';
+import { CustomerScopeBar, RequireCustomerScope, useCustomerScope } from '../components/shared/customer-scope';
 import { Badge } from '../components/ui/badge';
 
 export function BackupCapacityPage() {
   const { token } = useAuth();
+  const scope = useCustomerScope();
+  const customerName = scope.selectedCustomerName;
 
   const reposQuery = useQuery({
-    queryKey: ['backup', 'repositories'],
-    queryFn: () => getBackupRepositories(token ?? ''),
-    enabled: Boolean(token),
+    queryKey: ['backup', 'repositories', customerName],
+    queryFn: () => getBackupRepositories(token ?? '', customerName),
+    enabled: Boolean(token && customerName),
   });
 
   const forecastQuery = useQuery({
-    queryKey: ['backup', 'capacity-forecast'],
-    queryFn: () => getBackupCapacityForecast(token ?? ''),
-    enabled: Boolean(token),
+    queryKey: ['backup', 'capacity-forecast', customerName],
+    queryFn: () => getBackupCapacityForecast(token ?? '', customerName),
+    enabled: Boolean(token && customerName),
   });
 
-  if (reposQuery.isLoading) return <LoadingState label="Carregando capacidade..." />;
+  if (scope.customersQuery.isLoading) return <LoadingState label="Carregando clientes..." />;
+  if (reposQuery.isLoading && scope.selectedCustomer) return <LoadingState label="Carregando capacidade..." />;
   if (reposQuery.error) {
     return <ErrorState message={reposQuery.error instanceof Error ? reposQuery.error.message : 'Erro desconhecido.'} />;
   }
@@ -51,8 +55,14 @@ export function BackupCapacityPage() {
     <div>
       <PageHeader
         title="Capacidade"
-        description="Repositórios Veeam, consumo e previsão de esgotamento — alerta abaixo de 90 dias."
+        description="Repositórios Veeam, consumo e previsão de esgotamento no escopo individual do cliente."
       />
+      <CustomerScopeBar
+        customers={scope.customers}
+        selectedCustomer={scope.selectedCustomer}
+        onSelect={scope.selectCustomer}
+      />
+      <RequireCustomerScope selectedCustomer={scope.selectedCustomer}>
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard label="Repositórios" value={repos.length} icon={Database} tone="blue" />
@@ -158,6 +168,7 @@ export function BackupCapacityPage() {
           </table>
         </div>
       </SectionCard>
+      </RequireCustomerScope>
     </div>
   );
 }

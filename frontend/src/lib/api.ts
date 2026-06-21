@@ -646,8 +646,8 @@ export function getBackupJobs(token: string, customerName?: string) {
   return apiRequest<BackupJob[]>(token, `/backup/jobs${backupQuery(customerName)}`);
 }
 
-export function getBackupKpiOverview(token: string) {
-  return apiRequest<BackupKpiOverview>(token, '/backup/kpis/overview');
+export function getBackupKpiOverview(token: string, customerName?: string) {
+  return apiRequest<BackupKpiOverview>(token, `/backup/kpis/overview${backupQuery(customerName)}`);
 }
 
 export function getBackupRepositories(token: string, customerName?: string) {

@@ -3,41 +3,47 @@ import { Archive, Lock } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { getBackupRepositories } from '../lib/api';
 import { KpiCard, PageHeader, SectionCard, LoadingState, ErrorState } from '../components/shared/dashboard-ui';
+import { CustomerScopeBar, RequireCustomerScope, useCustomerScope } from '../components/shared/customer-scope';
 import { Badge } from '../components/ui/badge';
 
 export function BackupRepositoriesPage() {
   const { token } = useAuth();
+  const scope = useCustomerScope();
+  const customerName = scope.selectedCustomerName;
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['backup', 'repositories'],
-    queryFn: () => getBackupRepositories(token ?? ''),
-    enabled: Boolean(token),
+    queryKey: ['backup', 'repositories', customerName],
+    queryFn: () => getBackupRepositories(token ?? '', customerName),
+    enabled: Boolean(token && customerName),
   });
 
-  if (isLoading) return <LoadingState label="Carregando repositórios..." />;
+  if (scope.customersQuery.isLoading) return <LoadingState label="Carregando clientes..." />;
+  if (isLoading && scope.selectedCustomer) return <LoadingState label="Carregando repositórios..." />;
   if (error) return <ErrorState message={error instanceof Error ? error.message : 'Erro desconhecido.'} />;
-  if (!data) return null;
 
-  const totalTb = data.reduce((sum, r) => sum + r.capacityTb, 0);
-  const usedTb = data.reduce((sum, r) => sum + r.usedTb, 0);
-  const immutable = data.filter((r) => r.immutable).length;
+  const repositories = data ?? [];
+  const totalTb = repositories.reduce((sum, r) => sum + r.capacityTb, 0);
+  const usedTb = repositories.reduce((sum, r) => sum + r.usedTb, 0);
+  const immutable = repositories.filter((r) => r.immutable).length;
 
   return (
     <div>
       <PageHeader
         title="Repositórios"
-        description="Visão consolidada de repositórios Veeam por cliente — capacidade, imutabilidade e escopo."
+        description="Repositórios Veeam da conta/API individual do cliente selecionado."
       />
+      <CustomerScopeBar customers={scope.customers} selectedCustomer={scope.selectedCustomer} onSelect={scope.selectCustomer} />
+      <RequireCustomerScope selectedCustomer={scope.selectedCustomer}>
 
       <section className="grid gap-4 sm:grid-cols-3">
-        <KpiCard label="Total de repositórios" value={data.length} icon={Archive} tone="blue" />
+        <KpiCard label="Total de repositórios" value={repositories.length} icon={Archive} tone="blue" />
         <KpiCard label="Capacidade total" value={`${totalTb} TB`} detail={`${usedTb} TB em uso`} icon={Archive} tone="violet" />
         <KpiCard label="Com imutabilidade" value={immutable} icon={Lock} tone="emerald" />
       </section>
 
       <SectionCard title="Inventário" className="mt-6">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {data.map((repo) => (
+          {repositories.map((repo) => (
             <div key={repo.id} className="rounded-lg border border-border p-5 transition-shadow hover:shadow-card-hover">
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -66,6 +72,7 @@ export function BackupRepositoriesPage() {
           ))}
         </div>
       </SectionCard>
+      </RequireCustomerScope>
     </div>
   );
 }
