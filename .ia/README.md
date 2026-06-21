@@ -31,6 +31,7 @@ Documentação orientada à **instrumentação por camadas**. MVP = **backup com
 ├── 12-frontend-ui.md
 ├── 13-duvidas-validacao.md
 ├── 14-prompt-estrategia-veeam-backup.md
+├── 15-agente-analise-avancada-veeam.md
 ├── _template-agente.md
 │
 └── backlog-fase-2/                                ← NOC/SOC (FORA DO MVP)
@@ -86,6 +87,7 @@ Documentação orientada à **instrumentação por camadas**. MVP = **backup com
 | — | [11-transversal-auditoria-seguranca-testes.md](./11-transversal-auditoria-seguranca-testes.md) |
 | — | [13-duvidas-validacao.md](./13-duvidas-validacao.md) |
 | — | [14-prompt-estrategia-veeam-backup.md](./14-prompt-estrategia-veeam-backup.md) |
+| 10 | [15-agente-analise-avancada-veeam.md](./15-agente-analise-avancada-veeam.md) |
 
 ---
 
