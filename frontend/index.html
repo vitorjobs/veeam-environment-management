@@ -3,7 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Gestao Backup — Celula do Analista</title>
+    <title>Gestão Backup — Célula do Analista</title>
+    <script>
+      (function () {
+        var key = 'gestao-backup-theme';
+        var theme = localStorage.getItem(key) || 'system';
+        var dark =
+          theme === 'dark' ||
+          (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.classList.add('dark');
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

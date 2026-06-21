@@ -511,3 +511,181 @@ export function deleteCustomerMonitoring(
     { method: 'DELETE' },
   );
 }
+
+export type BackupJob = {
+  id: string;
+  customerName: string;
+  name: string;
+  type: string;
+  status: string;
+  schedule: string;
+  latestRunAt: string;
+};
+
+export type BackupLatestStatus = {
+  generatedAt: string;
+  totals: {
+    success: number;
+    warning: number;
+    failed: number;
+    running: number;
+    notRun: number;
+  };
+  queue: BackupJob[];
+};
+
+export type BackupKpiOverview = {
+  generatedAt: string;
+  bsr: number;
+  rpoCompliance: number;
+  rtoCompliance: number;
+  restoreSuccessRate: number;
+  mttrMinutes: number;
+  capacityMarginDays: number;
+  compliance32110: number;
+  source: string;
+};
+
+export type BackupRepository = {
+  id: string;
+  customerName: string;
+  name: string;
+  customerScope: string;
+  capacityTb: number;
+  usedTb: number;
+  usedPercent: number;
+  immutable: boolean;
+  daysToFull: number;
+};
+
+export type BackupCapacityForecast = {
+  repositoryId: string;
+  name: string;
+  customerName: string;
+  daysToFull: number;
+  forecastStatus: 'at_risk' | 'healthy';
+  projectedFullDate: string;
+};
+
+export type BackupRecurrentFailure = {
+  customerName: string;
+  jobName: string;
+  occurrences: number;
+  probableCause: string;
+  recommendedAction: string;
+};
+
+export type BackupAlarm = {
+  id: string;
+  source: string;
+  customerName: string;
+  severity: string;
+  title: string;
+  createdAt: string;
+};
+
+export type BackupRisk = {
+  id: string;
+  severity: string;
+  customerName: string;
+  title: string;
+  mitigation: string;
+};
+
+export type BackupRestoreTest = {
+  id: string;
+  customerName: string;
+  workloadName: string;
+  status: string;
+  testedAt: string | null;
+  evidenceRequired: boolean;
+  evidenceStatus: string;
+};
+
+export type BackupEvidence = {
+  id: string;
+  tenantId: string;
+  type: string;
+  customerName: string;
+  description: string;
+  createdAt: string;
+  source: string;
+};
+
+export type BackupComplianceReport = {
+  period: string;
+  kpis: BackupKpiOverview;
+  restoreTests: BackupRestoreTest[];
+  risks: BackupRisk[];
+  source: string;
+};
+
+export type BackupDailySummary = {
+  date: string;
+  summary: string;
+  queue: BackupJob[];
+  risks: BackupRisk[];
+};
+
+export type BackupMonthlyCapacity = {
+  period: string;
+  repositories: BackupRepository[];
+  forecast: BackupCapacityForecast[];
+  attention: string;
+};
+
+function backupQuery(customerName?: string) {
+  return customerName ? `?customerName=${encodeURIComponent(customerName)}` : '';
+}
+
+export function getBackupLatestStatus(token: string, customerName?: string) {
+  return apiRequest<BackupLatestStatus>(token, `/backup/job-runs/latest-status${backupQuery(customerName)}`);
+}
+
+export function getBackupJobs(token: string, customerName?: string) {
+  return apiRequest<BackupJob[]>(token, `/backup/jobs${backupQuery(customerName)}`);
+}
+
+export function getBackupKpiOverview(token: string) {
+  return apiRequest<BackupKpiOverview>(token, '/backup/kpis/overview');
+}
+
+export function getBackupRepositories(token: string, customerName?: string) {
+  return apiRequest<BackupRepository[]>(token, `/backup/repositories${backupQuery(customerName)}`);
+}
+
+export function getBackupCapacityForecast(token: string, customerName?: string) {
+  return apiRequest<BackupCapacityForecast[]>(token, `/backup/capacity/forecast${backupQuery(customerName)}`);
+}
+
+export function getBackupRecurrentFailures(token: string, customerName?: string) {
+  return apiRequest<BackupRecurrentFailure[]>(token, `/backup/failures/recurrent${backupQuery(customerName)}`);
+}
+
+export function getBackupAlarms(token: string, customerName?: string) {
+  return apiRequest<BackupAlarm[]>(token, `/backup/alarms${backupQuery(customerName)}`);
+}
+
+export function getBackupRisks(token: string, customerName?: string) {
+  return apiRequest<BackupRisk[]>(token, `/backup/risks${backupQuery(customerName)}`);
+}
+
+export function getBackupRestoreTests(token: string, customerName?: string) {
+  return apiRequest<BackupRestoreTest[]>(token, `/backup/restore-tests${backupQuery(customerName)}`);
+}
+
+export function getBackupEvidence(token: string) {
+  return apiRequest<BackupEvidence[]>(token, '/backup/evidence');
+}
+
+export function getBackupComplianceReport(token: string, customerName?: string) {
+  return apiRequest<BackupComplianceReport>(token, `/backup/reports/compliance${backupQuery(customerName)}`);
+}
+
+export function getBackupDailySummary(token: string, customerName?: string) {
+  return apiRequest<BackupDailySummary>(token, `/backup/reports/daily-summary${backupQuery(customerName)}`);
+}
+
+export function getBackupMonthlyCapacity(token: string, customerName?: string) {
+  return apiRequest<BackupMonthlyCapacity>(token, `/backup/reports/monthly-capacity${backupQuery(customerName)}`);
+}

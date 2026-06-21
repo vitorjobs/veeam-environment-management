@@ -1,25 +1,17 @@
 import { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { ArrowLeft, BarChart3, FileText, MonitorCog, ShieldCheck, UserRound } from 'lucide-react';
-import { Card } from '../components/ui/card';
+import { Badge as UiBadge, BadgeVariant } from '../components/ui/badge';
+import { KpiCard } from '../components/shared/dashboard-ui';
 import { CustomerSummary } from '../lib/api';
 
 export type Tone = 'blue' | 'emerald' | 'rose' | 'amber' | 'slate';
 
-export const toneClasses: Record<Tone, string> = {
-  blue: 'border border-blue-200 bg-blue-50 text-blue-700',
-  emerald: 'border border-emerald-200 bg-emerald-50 text-emerald-700',
-  rose: 'border border-rose-200 bg-rose-50 text-rose-700',
-  amber: 'border border-amber-200 bg-amber-50 text-amber-700',
-  slate: 'border border-slate-200 bg-slate-50 text-slate-700',
-};
-
-export function Badge({ children, tone }: { children: ReactNode; tone: Tone }) {
-  return (
-    <span className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ${toneClasses[tone]}`}>
-      {children}
-    </span>
-  );
+export function legacyToneToBadge(tone: Tone): BadgeVariant {
+  if (tone === 'emerald') return 'success';
+  if (tone === 'rose') return 'destructive';
+  if (tone === 'amber') return 'warning';
+  return 'secondary';
 }
 
 export function PageTitle({
@@ -42,37 +34,20 @@ export function PageTitle({
   );
 }
 
-export function Stat({
-  label,
-  value,
-  tone = 'slate',
-}: {
-  label: string;
-  value: string | number;
-  tone?: Tone;
-}) {
-  return (
-    <Card className="p-4">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className={`mt-2 text-2xl font-semibold ${toneClasses[tone].split(' ').at(-1)}`}>{value}</p>
-    </Card>
-  );
-}
-
 export function LoadingCard({ label = 'Carregando...' }: { label?: string }) {
   return (
-    <Card>
+    <div className="rounded-lg border border-border bg-card p-6">
       <p className="text-sm text-muted-foreground">{label}</p>
-    </Card>
+    </div>
   );
 }
 
 export function ErrorCard({ message }: { message: string }) {
   return (
-    <Card>
-      <p className="text-sm font-medium text-rose-700">Falha ao carregar.</p>
+    <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-6">
+      <p className="text-sm font-medium text-destructive">Falha ao carregar.</p>
       <p className="mt-2 text-sm text-muted-foreground">{message}</p>
-    </Card>
+    </div>
   );
 }
 
@@ -85,7 +60,7 @@ export function CustomerTabs({ customer }: { customer: CustomerSummary }) {
         Clientes
       </Link>
       <div>
-        <h2 className="text-xl font-semibold">{customer.name}</h2>
+        <h2 className="text-2xl font-bold tracking-tight">{customer.name}</h2>
         <p className="text-sm text-muted-foreground">
           {customer.segment ?? 'Sem segmento'} · {customer.serviceWindow} · {customer.criticalityLabel}
         </p>
@@ -117,10 +92,10 @@ function CustomerTab({
       to={to}
       end={end}
       className={({ isActive }) =>
-        `inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium ${
+        `inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition ${
           isActive
-            ? 'border-primary bg-primary text-primary-foreground'
-            : 'border-border bg-card hover:bg-muted'
+            ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+            : 'border-border bg-card hover:bg-accent'
         }`
       }
     >
@@ -137,13 +112,19 @@ export function criticalityTone(criticality: string): Tone {
   return 'slate';
 }
 
-export function statusTone(status: string): Tone {
-  if (status === 'success' || status === 'connected') return 'emerald';
-  if (status === 'failed') return 'rose';
-  if (status === 'mock' || status === 'warning') return 'amber';
+export function statusTone(criticality: string): Tone {
+  if (criticality === 'success' || criticality === 'connected') return 'emerald';
+  if (criticality === 'failed') return 'rose';
+  if (criticality === 'mock' || criticality === 'warning') return 'amber';
   return 'slate';
 }
 
 export function numberOrNull(value: string) {
   return value.trim() === '' ? null : Number(value);
 }
+
+export function Badge({ children, tone }: { children: ReactNode; tone: Tone }) {
+  return <UiBadge variant={legacyToneToBadge(tone)}>{children}</UiBadge>;
+}
+
+export { KpiCard as Stat };
