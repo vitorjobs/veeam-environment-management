@@ -5,6 +5,7 @@ import {
   BarChart3,
   ChevronLeft,
   ChevronRight,
+  Cpu,
   Database,
   FileText,
   LayoutDashboard,
@@ -39,6 +40,7 @@ const navigation: NavGroup[] = [
       { to: '/backup/capacidade', label: 'Capacidade', icon: Database },
       { to: '/backup/conformidade', label: 'Conformidade', icon: ShieldCheck },
       { to: '/backup/relatorios', label: 'Relatórios', icon: FileText },
+      { to: '/backup/analise-veeam', label: 'Análise Veeam', icon: Cpu },
     ],
   },
   {

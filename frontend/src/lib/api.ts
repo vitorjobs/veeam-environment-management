@@ -634,8 +634,128 @@ export type BackupMonthlyCapacity = {
   attention: string;
 };
 
+export type BackupAdvancedAnalysis = {
+  proxies: Array<{
+    id: string;
+    customerName: string;
+    name: string;
+    source: string;
+    transportMode: string;
+    status: string;
+    activeTasks: number;
+    maxTasks: number;
+    bottleneck: string;
+  }>;
+  mountServers: Array<{
+    id: string;
+    customerName: string;
+    name: string;
+    source: string;
+    repositoryName: string;
+    status: string;
+    defaultServer: boolean;
+  }>;
+  services: Array<{
+    id: string;
+    customerName: string;
+    source: string;
+    name: string;
+    status: string;
+    message: string;
+  }>;
+  jobStates: Array<{
+    jobId: string;
+    customerName: string;
+    name: string;
+    source: string;
+    state: string;
+    enabled: boolean;
+    retryAvailable: boolean;
+    latestRunAt: string;
+  }>;
+  sessions: Array<{
+    id: string;
+    jobId: string;
+    customerName: string;
+    status: string;
+    durationMinutes: number;
+    bottleneck: string;
+    processedGb: number;
+    readGb: number;
+    transferredGb: number;
+    failureReason?: string;
+  }>;
+  bottlenecks: Array<{
+    id: string;
+    jobId: string;
+    customerName: string;
+    jobName: string;
+    severity: string;
+    bottleneck: string;
+    evidence: string;
+    recommendation: string;
+  }>;
+  deltaAnomalies: Array<{
+    jobId: string;
+    customerName: string;
+    jobName: string;
+    baseline: string;
+    deltaPercent: number;
+    status: string;
+    severity: string;
+    recommendation: string;
+  }>;
+  recoverability: {
+    customerName: string;
+    restorePoints: number;
+    validRestorePoints: number;
+    restoreTests: number;
+    validRestoreTests: number;
+    manualRestores: number;
+    recoverabilityScore: number;
+  };
+  recoverabilityGaps: Array<{
+    id: string;
+    customerName: string;
+    type: string;
+    severity: string;
+    title: string;
+    evidence: string;
+  }>;
+  insights: Array<{
+    id: string;
+    customerName: string;
+    source: string;
+    severity: string;
+    title: string;
+    evidence: string;
+    impact: string;
+    recommendation: string;
+    confidence: number;
+  }>;
+  actionCandidates: Array<{
+    id: string;
+    customerName: string;
+    priority: string;
+    title: string;
+    why: string;
+    what: string;
+    ownerSuggestion: string;
+    status: string;
+  }>;
+};
+
 function backupQuery(customerName?: string) {
   return customerName ? `?customerName=${encodeURIComponent(customerName)}` : '';
+}
+
+function advancedBackupQuery(customerName?: string, customerId?: string, monitoringId?: string) {
+  const params = new URLSearchParams();
+  if (customerName) params.set('customerName', customerName);
+  if (customerId) params.set('customerId', customerId);
+  if (monitoringId) params.set('monitoringId', monitoringId);
+  const query = params.toString();
+  return query ? `?${query}` : '';
 }
 
 export function getBackupLatestStatus(token: string, customerName?: string) {
@@ -688,4 +808,52 @@ export function getBackupDailySummary(token: string, customerName?: string) {
 
 export function getBackupMonthlyCapacity(token: string, customerName?: string) {
   return apiRequest<BackupMonthlyCapacity>(token, `/backup/reports/monthly-capacity${backupQuery(customerName)}`);
+}
+
+export async function getBackupAdvancedAnalysis(
+  token: string,
+  customerName?: string,
+  customerId?: string,
+  monitoringId?: string,
+): Promise<BackupAdvancedAnalysis> {
+  const query = advancedBackupQuery(customerName, customerId, monitoringId);
+  const [
+    proxies,
+    mountServers,
+    services,
+    jobStates,
+    sessions,
+    bottlenecks,
+    deltaAnomalies,
+    recoverability,
+    recoverabilityGaps,
+    insights,
+    actionCandidates,
+  ] = await Promise.all([
+    apiRequest<BackupAdvancedAnalysis['proxies']>(token, `/backup/infrastructure/proxies${query}`),
+    apiRequest<BackupAdvancedAnalysis['mountServers']>(token, `/backup/infrastructure/mount-servers${query}`),
+    apiRequest<BackupAdvancedAnalysis['services']>(token, `/backup/infrastructure/services${query}`),
+    apiRequest<BackupAdvancedAnalysis['jobStates']>(token, `/backup/jobs/states${query}`),
+    apiRequest<BackupAdvancedAnalysis['sessions']>(token, `/backup/sessions${query}`),
+    apiRequest<BackupAdvancedAnalysis['bottlenecks']>(token, `/backup/performance/bottlenecks${query}`),
+    apiRequest<BackupAdvancedAnalysis['deltaAnomalies']>(token, `/backup/analytics/delta/anomalies${query}`),
+    apiRequest<BackupAdvancedAnalysis['recoverability']>(token, `/backup/recoverability/overview${query}`),
+    apiRequest<BackupAdvancedAnalysis['recoverabilityGaps']>(token, `/backup/recoverability/gaps${query}`),
+    apiRequest<BackupAdvancedAnalysis['insights']>(token, `/backup/insights${query}`),
+    apiRequest<BackupAdvancedAnalysis['actionCandidates']>(token, `/backup/insights/action-plan-candidates${query}`),
+  ]);
+
+  return {
+    proxies,
+    mountServers,
+    services,
+    jobStates,
+    sessions,
+    bottlenecks,
+    deltaAnomalies,
+    recoverability,
+    recoverabilityGaps,
+    insights,
+    actionCandidates,
+  };
 }

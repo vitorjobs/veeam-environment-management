@@ -11,6 +11,7 @@ import { BackupQueuePage } from './pages/BackupQueuePage';
 import { BackupReportsPage } from './pages/BackupReportsPage';
 import { BackupRepositoriesPage } from './pages/BackupRepositoriesPage';
 import { BackupRisksPage } from './pages/BackupRisksPage';
+import { BackupVeeamAnalysisPage } from './pages/BackupVeeamAnalysisPage';
 import { CustomerContractsPage } from './pages/CustomerContractsPage';
 import { CustomerDashboardsPage } from './pages/CustomerDashboardsPage';
 import { CustomerMonitoringPage } from './pages/CustomerMonitoringPage';
@@ -57,6 +58,7 @@ function AppRoutes() {
           <Route path="backup/relatorios" element={<BackupReportsPage />} />
           <Route path="backup/repositorios" element={<BackupRepositoriesPage />} />
           <Route path="backup/riscos" element={<BackupRisksPage />} />
+          <Route path="backup/analise-veeam" element={<BackupVeeamAnalysisPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

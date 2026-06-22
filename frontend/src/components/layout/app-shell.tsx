@@ -13,6 +13,7 @@ const routeTitles: Record<string, string> = {
   '/backup/relatorios': 'Relatórios',
   '/backup/repositorios': 'Repositórios',
   '/backup/riscos': 'Riscos operacionais',
+  '/backup/analise-veeam': 'Análise Veeam',
 };
 
 function resolveTitle(pathname: string) {
